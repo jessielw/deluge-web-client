@@ -47,7 +47,7 @@ Source = "https://github.com/jessielw/deluge-web-client"
 
 [dependency-groups]
 dev = [
-    "basedpyright==1.40.2",
+    "basedpyright==1.40.3",
     "ruff==0.17.8",
     "pytest==9.2.0",
     "coverage==7.16.2",
