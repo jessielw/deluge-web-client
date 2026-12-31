@@ -1,13 +1,13 @@
-name: PyPI
+name: Release
 
 on:
-  release:
-    types:
-      - created
-  workflow_dispatch:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
 
 jobs:
   publish_to_pypi:
+    if: github.event.created
     runs-on: ubuntu-latest
 
     environment:
@@ -21,12 +21,23 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           cache-dependency-glob: "uv.lock"
+
+      - name: Verify tag matches package version
+        shell: bash
+        run: |
+          version=$(uv version --short)
+          if [[ "$GITHUB_REF_NAME" != "$version" ]]; then
+            echo "Release tag $GITHUB_REF_NAME must match package version $version." >&2
+            exit 1
+          fi
 
       - name: Validate lockfile
         run: uv lock --check
@@ -36,3 +47,23 @@ jobs:
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
+
+  create_github_release:
+    needs: publish_to_pypi
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+
+      - name: Create GitHub release
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --notes-from-tag
