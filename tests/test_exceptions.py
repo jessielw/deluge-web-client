@@ -211,7 +211,7 @@ def test_post_does_not_mistake_body_errors_for_transport_errors(
     )
 
     payload: dict[str, Any] = {"method": "core.get_free_space", "params": []}
-    with pytest.raises(RuntimeError, match="from the body"), client._post(payload, 30):  # pyright: ignore[reportPrivateUsage]
+    with pytest.raises(RuntimeError, match="from the body"), client._post(payload, 30):
         raise RuntimeError("from the body")
 
 

@@ -31,8 +31,8 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen --group dev --group docs
 
-      - name: Run basedpyright
-        run: uv run basedpyright
+      - name: Run ty
+        run: uv run ty check --error-on-warning
 
       - name: Verify Python compatibility
         run: uv run vermin --target=3.10- --eval-annotations deluge_web_client

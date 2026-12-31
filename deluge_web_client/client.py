@@ -175,7 +175,7 @@ class DelugeWebClient:
         # raised by the caller's `with` body would be mistaken for transport
         # failures when they propagate back through this generator
         try:
-            response = self.session.post(  # pyright: ignore[reportUnknownMemberType]
+            response = self.session.post(
                 self.url, headers=self.HEADERS, json=payload, timeout=timeout
             )
         except niquests.exceptions.Timeout as exc:
