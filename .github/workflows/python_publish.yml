@@ -10,6 +10,9 @@ jobs:
     if: github.event.created
     runs-on: ubuntu-latest
 
+    outputs:
+      release_notes: ${{ steps.changelog.outputs.release_notes }}
+
     environment:
       name: pypi
       url: https://pypi.org/p/deluge-web-client/
@@ -39,6 +42,30 @@ jobs:
             exit 1
           fi
 
+      - name: Read version notes from changelog
+        id: changelog
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          version = os.environ["GITHUB_REF_NAME"]
+          changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          for section in re.split(r"^## ", changelog, flags=re.MULTILINE)[1:]:
+              heading, _, body = section.partition("\n")
+              if heading.split(" ", 1)[0] == f"[{version}]" and body.strip():
+                  break
+          else:
+              raise SystemExit(f"No changelog notes found for {version} in CHANGELOG.md.")
+
+          notes = body.strip() + "\n\n------\n"
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
+              output.write(f"release_notes={json.dumps(notes)}\n")
+          PY
+
       - name: Validate lockfile
         run: uv lock --check
 
@@ -56,14 +83,9 @@ jobs:
       contents: write
 
     steps:
-      - name: Checkout release tag
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.ref }}
-          persist-credentials: false
-
       - name: Create GitHub release
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --notes-from-tag
+          RELEASE_NOTES: ${{ fromJSON(needs.publish_to_pypi.outputs.release_notes) }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --notes "$RELEASE_NOTES" --generate-notes
